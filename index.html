@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wrapped Studio 2027 — Générateur & Éditeur Visuel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@500;700;800&family=Unbounded:wght@400;600;800;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <span>27</span>
+        </div>
+        <div>
+          <h1>Wrapped Studio <span class="year-pill">2027</span></h1>
+          <p class="subtitle">Éditeur de fonds floutés, grain & typographie</p>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="segmented-control" id="aspectRatioControl" title="Format de l'image">
+          <button type="button" data-ratio="9:16" class="active">9:16 Story</button>
+          <button type="button" data-ratio="4:5">4:5 Post</button>
+          <button type="button" data-ratio="1:1">1:1 Carré</button>
+        </div>
+
+        <div class="segmented-control" id="interactionModeControl" title="Priorité de sélection sur le canevas">
+          <button type="button" data-mode="auto" class="active">Auto</button>
+          <button type="button" data-mode="shape">Formes</button>
+          <button type="button" data-mode="text">Textes</button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="btnUndo" title="Annuler (Ctrl+Z)" disabled>
+          ↺ Annuler
+        </button>
+        <button type="button" class="btn btn-ghost" id="btnRandomize" title="Générer un nouveau fond aléatoire">
+          ✦ Aléatoire
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnExportAll" title="Télécharger toutes les slides en PNG">
+          ↓ Tout exporter
+        </button>
+        <button type="button" class="btn btn-primary" id="btnExportCurrent" title="Télécharger cette image en haute résolution">
+          ↓ Exporter PNG
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- LEFT PANEL: SLIDES & TEXT SUGGESTIONS -->
+      <aside class="panel panel-left">
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Slides / Images</h2>
+            <button type="button" class="btn-mini" id="btnAddSlide">+ Slide</button>
+          </div>
+          <p class="helper-text">Chaque image possède son propre fond, ses formes et ses textes.</p>
+          <div class="slides-list" id="slidesList"></div>
+        </section>
+
+        <section class="panel-section panel-section-grow">
+          <div class="section-header">
+            <h2>Propositions de textes</h2>
+            <span class="badge-count" id="suggestionsCount">12</span>
+          </div>
+          <p class="helper-text">Cliquez pour ajouter une zone de texte stylée à l'image active.</p>
+          <div class="suggestion-filters" id="suggestionFilters">
+            <button type="button" class="chip active" data-cat="all">Tout</button>
+            <button type="button" class="chip" data-cat="title">Titres</button>
+            <button type="button" class="chip" data-cat="stat">Stats</button>
+            <button type="button" class="chip" data-cat="list">Tops</button>
+            <button type="button" class="chip" data-cat="badge">Badges</button>
+          </div>
+          <div class="suggestions-list" id="suggestionsList"></div>
+        </section>
+      </aside>
+
+      <!-- CENTER CANVAS STAGE -->
+      <section class="stage">
+        <div class="stage-toolbar">
+          <div class="stage-status" id="stageStatus">
+            Glissez les formes géométriques ou les zones de texte directement sur l'image.
+          </div>
+          <div class="stage-quick-actions">
+            <button type="button" class="btn-mini" id="btnToggleHandles" title="Afficher/masquer les repères des formes">
+              ◎ Repères formes
+            </button>
+            <button type="button" class="btn-mini" id="btnAddCustomText">+ Texte libre</button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="canvasViewport">
+          <div class="artboard-wrapper" id="artboardWrapper">
+            <canvas id="bgCanvas"></canvas>
+            <div class="overlay-layer" id="overlayLayer"></div>
+            <div class="snap-guide snap-x" id="snapX"></div>
+            <div class="snap-guide snap-y" id="snapY"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: INSPECTOR -->
+      <aside class="panel panel-right">
+        <div class="inspector-tabs" id="inspectorTabs">
+          <button type="button" class="tab-btn active" data-tab="bg">Fond &amp; Formes</button>
+          <button type="button" class="tab-btn" data-tab="text">Zone de texte</button>
+        </div>
+
+        <!-- TAB 1: BACKGROUND & GEOMETRIC SHAPES -->
+        <div class="tab-content active" id="tabBg">
+          <div class="inspector-block">
+            <h3>Palettes Wrapped 2027</h3>
+            <div class="palette-grid" id="paletteGrid"></div>
+            <div class="control-row mt-8">
+              <label for="baseColorInput">Couleur de base</label>
+              <div class="color-picker-wrap">
+                <input type="color" id="baseColorInput" />
+                <span class="color-hex" id="baseColorHex">#08080c</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-block">
+            <h3>Flou &amp; Grain atmosphérique</h3>
+            <div class="slider-field">
+              <div class="slider-label">
+                <span>Flou de diffusion</span>
+                <strong id="blurValueLabel">88 px</strong>
+              </div>
+              <input type="range" id="blurRange" min="0" max="160" step="1" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label">
+                <span>Intensité du grain</span>
+                <strong id="grainValueLabel">38%</strong>
+              </div>
+              <input type="range" id="grainRange" min="0" max="100" step="1" />
+            </div>
+
+            <div class="two-cols mt-8">
+              <div class="slider-field">
+                <div class="slider-label">
+                  <span>Taille grain</span>
+                  <strong id="grainSizeLabel">1.5x</strong>
+                </div>
+                <input type="range" id="grainSizeRange" min="1" max="4" step="0.5" />
+              </div>
+              <div class="slider-field">
+                <div class="slider-label">
+                  <span>Vignette</span>
+                  <strong id="vignetteLabel">30%</strong>
+                </div>
+                <input type="range" id="vignetteRange" min="0" max="90" step="1" />
+              </div>
+            </div>
+
+            <label class="checkbox-row mt-8">
+              <input type="checkbox" id="grainMonoCheck" />
+              <span>Grain monochrome (argentique)</span>
+            </label>
+          </div>
+
+          <div class="inspector-block">
+            <div class="section-header">
+              <h3>Formes géométriques</h3>
+              <span class="helper-inline">Déplacez sur le canevas</span>
+            </div>
+
+            <div class="shape-add-bar" id="shapeAddBar">
+              <button type="button" data-shape="circle" title="Ajouter un cercle / orbe">● Cercle</button>
+              <button type="button" data-shape="roundedRect" title="Ajouter un rectangle arrondi">■ Carré</button>
+              <button type="button" data-shape="pill" title="Ajouter une pilule">▬ Pilule</button>
+              <button type="button" data-shape="triangle" title="Ajouter un triangle">▲ Triangle</button>
+              <button type="button" data-shape="star" title="Ajouter une étoile">✦ Étoile</button>
+              <button type="button" data-shape="ring" title="Ajouter un anneau">◯ Anneau</button>
+            </div>
+
+            <div class="layers-list" id="shapesList"></div>
+          </div>
+
+          <div class="inspector-block" id="shapePropsBlock">
+            <div class="section-header">
+              <h3>Propriétés de la forme</h3>
+              <div class="layer-actions">
+                <button type="button" class="btn-icon" id="btnShapeUp" title="Monter">↑</button>
+                <button type="button" class="btn-icon" id="btnShapeDown" title="Descendre">↓</button>
+                <button type="button" class="btn-icon" id="btnShapeDup" title="Dupliquer">⧉</button>
+                <button type="button" class="btn-icon danger" id="btnShapeDel" title="Supprimer">✕</button>
+              </div>
+            </div>
+
+            <div id="shapePropsFields">
+              <div class="control-row">
+                <label for="shapeTypeSelect">Forme</label>
+                <select id="shapeTypeSelect">
+                  <option value="circle">Cercle / Orbe</option>
+                  <option value="roundedRect">Carré / Rectangle arrondi</option>
+                  <option value="pill">Pilule / Capsule</option>
+                  <option value="triangle">Triangle</option>
+                  <option value="star">Étoile 4 branches</option>
+                  <option value="ring">Anneau lumineux</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <label for="shapeColorInput">Couleur</label>
+                <div class="color-picker-wrap">
+                  <input type="color" id="shapeColorInput" />
+                  <span class="color-hex" id="shapeColorHex">#1ed760</span>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <label for="shapeBlendSelect">Fusion</label>
+                <select id="shapeBlendSelect">
+                  <option value="screen">Écran (Lumineux)</option>
+                  <option value="source-over">Normal</option>
+                  <option value="lighter">Addition (Néon)</option>
+                  <option value="overlay">Incrustation</option>
+                  <option value="hard-light">Lumière crue</option>
+                </select>
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-label">
+                  <span>Taille</span>
+                  <strong id="shapeSizeLabel">420 px</strong>
+                </div>
+                <input type="range" id="shapeSizeRange" min="60" max="1400" step="10" />
+              </div>
+
+              <div class="two-cols">
+                <div class="slider-field">
+                  <div class="slider-label">
+                    <span>Étirer X</span>
+                    <strong id="shapeScaleXLabel">1.0</strong>
+                  </div>
+                  <input type="range" id="shapeScaleXRange" min="0.3" max="2.5" step="0.05" />
+                </div>
+                <div class="slider-field">
+                  <div class="slider-label">
+                    <span>Étirer Y</span>
+                    <strong id="shapeScaleYLabel">1.0</strong>
+                  </div>
+                  <input type="range" id="shapeScaleYRange" min="0.3" max="2.5" step="0.05" />
+                </div>
+              </div>
+
+              <div class="two-cols">
+                <div class="slider-field">
+                  <div class="slider-label">
+                    <span>Rotation</span>
+                    <strong id="shapeRotLabel">0°</strong>
+                  </div>
+                  <input type="range" id="shapeRotRange" min="-180" max="180" step="1" />
+                </div>
+                <div class="slider-field">
+                  <div class="slider-label">
+                    <span>Opacité</span>
+                    <strong id="shapeOpacityLabel">85%</strong>
+                  </div>
+                  <input type="range" id="shapeOpacityRange" min="5" max="100" step="1" />
+                </div>
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-label">
+                  <span>Flou propre (bonus)</span>
+                  <strong id="shapeExtraBlurLabel">0 px</strong>
+                </div>
+                <input type="range" id="shapeExtraBlurRange" min="0" max="120" step="2" />
+              </div>
+            </div>
+            <p class="empty-hint" id="shapeEmptyHint" hidden>
+              Sélectionnez une forme ci-dessus ou cliquez sur un repère dans l'image.
+            </p>
+          </div>
+        </div>
+
+        <!-- TAB 2: TEXT ZONE EDITOR -->
+        <div class="tab-content" id="tabText">
+          <div class="inspector-block">
+            <div class="section-header">
+              <h3>Zones de texte sur la slide</h3>
+              <button type="button" class="btn-mini" id="btnAddTextRight">+ Ajouter</button>
+            </div>
+            <div class="layers-list" id="textLayersList"></div>
+          </div>
+
+          <div class="inspector-block" id="textPropsBlock">
+            <div class="section-header">
+              <h3>Éditer le texte</h3>
+              <div class="layer-actions">
+                <button type="button" class="btn-icon" id="btnTextCenter" title="Centrer horizontalement">⌖</button>
+                <button type="button" class="btn-icon" id="btnTextDup" title="Dupliquer">⧉</button>
+                <button type="button" class="btn-icon danger" id="btnTextDel" title="Supprimer">✕</button>
+              </div>
+            </div>
+
+            <div id="textPropsFields">
+              <div class="field-group">
+                <label for="textContentInput">Contenu</label>
+                <textarea id="textContentInput" rows="3" placeholder="Votre texte..."></textarea>
+              </div>
+
+              <div class="field-group">
+                <label for="textFontSelect">Police de caractères</label>
+                <select id="textFontSelect">
+                  <option value="'Unbounded', sans-serif">Unbounded (Futuriste 2027)</option>
+                  <option value="'Syne', sans-serif">Syne (Éditorial Artistique)</option>
+                  <option value="'Bricolage Grotesque', sans-serif">Bricolage Grotesque (Organique)</option>
+                  <option value="'Anton', sans-serif">Anton (Impact Condensé)</option>
+                  <option value="'Space Grotesk', sans-serif">Space Grotesk (Tech Moderne)</option>
+                  <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans (Clean Wrapped)</option>
+                  <option value="'Instrument Serif', serif">Instrument Serif (Luxe / Poétique)</option>
+                  <option value="'JetBrains Mono', monospace">JetBrains Mono (Data / Code)</option>
+                </select>
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-label">
+                  <span>Taille de police</span>
+                  <div class="inline-num">
+                    <input type="number" id="textSizeNumber" min="14" max="260" step="1" />
+                    <span>px</span>
+                  </div>
+                </div>
+                <input type="range" id="textSizeRange" min="14" max="240" step="1" />
+              </div>
+
+              <div class="two-cols">
+                <div class="field-group">
+                  <label for="textWeightSelect">Graisse</label>
+                  <select id="textWeightSelect">
+                    <option value="400">Régulier (400)</option>
+                    <option value="600">Semi-gras (600)</option>
+                    <option value="700">Gras (700)</option>
+                    <option value="800">Extra-gras (800)</option>
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label>Alignement</label>
+                  <div class="align-buttons" id="textAlignGroup">
+                    <button type="button" data-align="left" title="Aligner à gauche">⫷</button>
+                    <button type="button" data-align="center" title="Centrer">⫶</button>
+                    <button type="button" data-align="right" title="Aligner à droite">⫸</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="two-cols">
+                <div class="slider-field">
+                  <div class="slider-label">
+                    <span>Interligne</span>
+                    <strong id="textLineHeightLabel">1.05</strong>
+                  </div>
+                  <input type="range" id="textLineHeightRange" min="0.8" max="2.0" step="0.05" />
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-label">
+                    <span>Espacement</span>
+                    <strong id="textTrackingLabel">0 px</strong>
+                  </div>
+                  <input type="range" id="textTrackingRange" min="-6" max="24" step="0.5" />
+                </div>
+              </div>
+
+              <div class="two-cols">
+                <div class="slider-field">
+                  <div class="slider-label">
+                    <span>Largeur bloc</span>
+                    <strong id="textWidthLabel">85%</strong>
+                  </div>
+                  <input type="range" id="textWidthRange" min="20" max="96" step="1" />
+                </div>
+
+                <div class="slider-field">
+                  <div class="slider-label">
+                    <span>Rotation</span>
+                    <strong id="textRotLabel">0°</strong>
+                  </div>
+                  <input type="range" id="textRotRange" min="-45" max="45" step="1" />
+                </div>
+              </div>
+
+              <div class="control-row">
+                <label for="textColorInput">Couleur du texte</label>
+                <div class="color-picker-wrap">
+                  <input type="color" id="textColorInput" />
+                  <span class="color-hex" id="textColorHex">#ffffff</span>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="textPillCheck" />
+                  <span>Fond pilule / étiquette</span>
+                </label>
+                <div class="color-picker-wrap" id="textPillColorWrap">
+                  <input type="color" id="textPillColorInput" />
+                  <span class="color-hex" id="textPillColorHex">#1ed760</span>
+                </div>
+              </div>
+
+              <label class="checkbox-row mt-8">
+                <input type="checkbox" id="textUpperCheck" />
+                <span>Tout en MAJUSCULES</span>
+              </label>
+            </div>
+            <p class="empty-hint" id="textEmptyHint" hidden>
+              Cliquez sur un texte dans l'image ou choisissez une proposition à gauche.
+            </p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script defer src="presets.js"></script>
+  <script defer src="renderer.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
